@@ -1,0 +1,436 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>BLR UrbanAI | All-Area Traffic & Air Quality Predictor</title>
+  <script src="https://jsdelivr.net"></script>
+  <style>
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    body {
+      background-color: #020617;
+      color: #f1f5f9;
+      font-family: 'Segoe UI', system-ui, -apple-system, sans-serif;
+      line-height: 1.5;
+    }
+    nav {
+      background: rgba(15, 23, 42, 0.95);
+      border-bottom: 1px solid #1e293b;
+      position: sticky;
+      top: 0;
+      z-index: 50;
+      padding: 1rem 2rem;
+    }
+    .nav-container {
+      max-width: 1240px;
+      margin: 0 auto;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      flex-wrap: wrap;
+      gap: 1rem;
+    }
+    .brand { display: flex; align-items: center; gap: 0.75rem; }
+    .brand h1 { font-size: 1.25rem; font-weight: 700; color: #fff; }
+    .brand p { font-size: 0.75rem; color: #94a3b8; }
+    .nav-links { display: flex; gap: 1.5rem; }
+    .nav-links a { color: #cbd5e1; text-decoration: none; font-size: 0.9rem; font-weight: 500; }
+    .nav-links a:hover { color: #22d3ee; }
+    .badge {
+      padding: 0.35rem 0.85rem;
+      font-size: 0.75rem;
+      font-weight: 600;
+      border-radius: 999px;
+      background: rgba(16, 185, 129, 0.12);
+      color: #34d399;
+      border: 1px solid rgba(16, 185, 129, 0.35);
+    }
+    main { max-width: 1240px; margin: 0 auto; padding: 2rem; display: flex; flex-direction: column; gap: 2rem; }
+    .card {
+      background: #0f172a;
+      border: 1px solid #1e293b;
+      border-radius: 16px;
+      padding: 1.5rem;
+      box-shadow: 0 4px 20px rgba(0,0,0,0.35);
+    }
+    /* Search Bar */
+    .search-hero {
+      background: linear-gradient(135deg, #0f172a 0%, #1e293b 100%);
+      border: 1px solid #334155;
+      border-radius: 16px;
+      padding: 1.75rem;
+    }
+    .search-bar { display: flex; gap: 0.75rem; margin-top: 1rem; flex-wrap: wrap; }
+    .search-bar input {
+      flex: 1;
+      min-width: 240px;
+      background: #020617;
+      border: 1px solid #334155;
+      color: #fff;
+      padding: 0.8rem 1rem;
+      border-radius: 10px;
+      font-size: 0.95rem;
+    }
+    .search-bar button {
+      width: auto;
+      padding: 0.8rem 1.5rem;
+      margin-top: 0;
+    }
+    .quick-chips { display: flex; gap: 0.5rem; flex-wrap: wrap; margin-top: 0.85rem; }
+    .chip {
+      background: #1e293b;
+      color: #cbd5e1;
+      border: 1px solid #334155;
+      padding: 0.3rem 0.75rem;
+      border-radius: 999px;
+      font-size: 0.78rem;
+      cursor: pointer;
+    }
+    .chip:hover { border-color: #22d3ee; color: #22d3ee; }
+    /* Grids */
+    .grid-4 { display: grid; grid-template-columns: repeat(auto-fit, minmax(240px, 1fr)); gap: 1.25rem; }
+    .grid-sim { display: grid; grid-template-columns: 1fr 2fr; gap: 1.5rem; }
+    .grid-areas { display: grid; grid-template-columns: repeat(auto-fill, minmax(275px, 1fr)); gap: 1rem; }
+    @media (max-width: 900px) { .grid-sim { grid-template-columns: 1fr; } }
+    /* KPI & Area Cards */
+    .kpi-label { font-size: 0.75rem; text-transform: uppercase; letter-spacing: 0.06em; color: #94a3b8; }
+    .kpi-value { font-size: 1.85rem; font-weight: 800; margin: 0.35rem 0; }
+    .kpi-sub { font-size: 0.8rem; color: #94a3b8; }
+    .text-cyan { color: #22d3ee; }
+    .text-amber { color: #fbbf24; }
+    .text-emerald { color: #34d399; }
+    .area-card {
+      background-color: #162033;
+      border: 1px solid #283548;
+      border-radius: 12px;
+      padding: 1.1rem;
+      cursor: pointer;
+      transition: transform 0.15s, border-color 0.15s;
+    }
+    .area-card:hover { transform: translateY(-2px); border-color: #22d3ee; }
+    .area-top { display: flex; justify-content: space-between; align-items: center; margin-bottom: 0.5rem; }
+    .area-name { font-weight: 700; font-size: 1rem; color: #fff; }
+    .area-metrics { display: flex; justify-content: space-between; font-size: 0.82rem; color: #cbd5e1; margin-top: 0.5rem; padding-top: 0.5rem; border-top: 1px solid #283548; }
+    /* Form */
+    h3 { font-size: 1.1rem; font-weight: 600; margin-bottom: 0.85rem; color: #fff; }
+    .form-group { margin-bottom: 0.85rem; }
+    label { display: block; font-size: 0.8rem; color: #94a3b8; margin-bottom: 0.3rem; }
+    select, input[type="number"] {
+      width: 100%;
+      background: #1e293b;
+      border: 1px solid #334155;
+      color: #f8fafc;
+      padding: 0.55rem 0.75rem;
+      border-radius: 8px;
+      font-size: 0.9rem;
+    }
+    input[type="range"] { width: 100%; accent-color: #22d3ee; }
+    .input-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 0.75rem; }
+    button {
+      width: 100%;
+      background: #06b6d4;
+      color: #020617;
+      font-weight: 700;
+      border: none;
+      padding: 0.75rem;
+      border-radius: 10px;
+      cursor: pointer;
+      font-size: 0.95rem;
+      margin-top: 0.5rem;
+    }
+    button:hover { background: #22d3ee; }
+    table { width: 100%; border-collapse: collapse; font-size: 0.9rem; }
+    th { text-align: left; color: #94a3b8; padding: 0.65rem 0.5rem; border-bottom: 1px solid #1e293b; }
+    td { padding: 0.75rem 0.5rem; border-bottom: 1px solid #1e293b; }
+    .highlight-row { color: #22d3ee; font-weight: 700; }
+  </style>
+</head>
+<body>
+
+  <nav>
+    <div class="nav-container">
+      <div class="brand">
+        <span style="font-size: 1.75rem;">🚦</span>
+        <div>
+          <h1>BLR UrbanAI</h1>
+          <p>All-Area Bengaluru Traffic & Air Quality Predictor</p>
+        </div>
+      </div>
+      <div class="nav-links">
+        <a href="#search-section">Search Any Area</a>
+        <a href="#all-areas">All Bengaluru Areas</a>
+        <a href="#simulator">Custom Simulator</a>
+        <a href="#benchmarks">IEEE Results</a>
+      </div>
+      <span class="badge">● Live Geo-ML Active</span>
+    </div>
+  </nav>
+
+  <main>
+    <!-- Search Any Bengaluru Area -->
+    <section id="search-section" class="search-hero">
+      <h2 style="font-size: 1.35rem; font-weight: 700; color: #fff;">🔍 Search Any Area in Bengaluru (115+ Major Hubs & Small Neighborhoods)</h2>
+      <p class="kpi-sub">Type any locality (e.g., Goraguntepalya, Sunkadakatte, Vishweshwaraiah Layout, Indiranagar, Electronic City) — includes automatic spelling correction & +30 min traffic forecast.</p>
+      <div class="search-bar">
+        <input id="areaSearchInput" list="blrAreasList" type="text" placeholder="Type any Bengaluru area (even with typos like 'indiranagara')..." onkeydown="if(event.key==='Enter') searchArea()" />
+        <datalist id="blrAreasList"></datalist>
+        <button onclick="searchArea()">Search & Predict</button>
+      </div>
+      <div class="quick-chips">
+        <span class="chip" onclick="quickSearch('Goraguntepalya')">Goraguntepalya</span>
+        <span class="chip" onclick="quickSearch('Koramangala')">Koramangala</span>
+        <span class="chip" onclick="quickSearch('Silk Board')">Silk Board</span>
+        <span class="chip" onclick="quickSearch('Indiranagar')">Indiranagar</span>
+        <span class="chip" onclick="quickSearch('Electronic City')">Electronic City</span>
+        <span class="chip" onclick="quickSearch('Sunkadakatte')">Sunkadakatte</span>
+        <span class="chip" onclick="quickSearch('Peenya')">Peenya</span>
+        <span class="chip" onclick="quickSearch('Banashankari 3rd Stage')">Banashankari 3rd Stage</span>
+      </div>
+      <p id="searchStatus" class="kpi-sub text-cyan" style="margin-top: 0.65rem;"></p>
+    </section>
+
+    <!-- KPI Cards -->
+    <section class="grid-4">
+      <div class="card">
+        <p class="kpi-label">Selected Area</p>
+        <div id="kpiArea" class="kpi-value">Koramangala</div>
+        <p id="kpiCoords" class="kpi-sub text-cyan">Live Bengaluru Grid</p>
+      </div>
+      <div class="card">
+        <p class="kpi-label">Predicted Next 24h AQI</p>
+        <div id="kpiAqi" class="kpi-value text-cyan">--</div>
+        <p id="kpiCategory" class="kpi-sub">Loading...</p>
+      </div>
+      <div class="card">
+        <p class="kpi-label">Traffic Now vs. +30 Mins</p>
+        <div id="kpiTraffic" class="kpi-value text-amber" style="font-size: 1.35rem;">--</div>
+        <p id="kpiNext30" class="kpi-sub text-cyan" style="font-weight: 600;">In +30m: --</p>
+        <p id="kpiTrafficTrend" class="kpi-sub" style="margin-top: 0.25rem;">Calculating trend...</p>
+      </div>
+      <div class="card">
+        <p class="kpi-label">Live Pollutants (PM2.5 / NO₂)</p>
+        <div id="kpiPollutants" class="kpi-value text-emerald" style="font-size: 1.5rem;">-- / --</div>
+        <p class="kpi-sub">µg/m³ Real-Time Reading</p>
+      </div>
+    </section>
+
+    <!-- All Bengaluru Areas Live Comparison Grid -->
+    <section id="all-areas" class="card">
+      <div style="display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 1rem; margin-bottom: 1rem;">
+        <div>
+          <h3 style="margin-bottom: 0.2rem;">🏙️ All Bengaluru Areas — Live & +30 Min Traffic & Air Quality Status</h3>
+          <p class="kpi-sub">Click any area card below to inspect its 24-hour forecast curve</p>
+        </div>
+        <input id="filterGridInput" onkeyup="filterAreaCards()" type="text" placeholder="Filter areas..." style="background:#1e293b; border:1px solid #334155; color:#fff; padding:0.45rem 0.85rem; border-radius:8px; width: 220px;" />
+      </div>
+      <div id="allAreasGrid" class="grid-areas">
+        <p class="kpi-sub">Loading live sensor status across Bengaluru areas...</p>
+      </div>
+    </section>
+
+    <!-- Simulator & 24h Forecast Chart -->
+    <section id="simulator" class="grid-sim">
+      <div class="card">
+        <h3>🎛️ Custom Parameter Simulator</h3>
+        <div class="form-group">
+          <label>Time of Day: <strong id="hourVal" class="text-cyan">18:00</strong></label>
+          <input id="hour" type="range" min="0" max="23" value="18" />
+        </div>
+        <div class="form-group">
+          <label>Day Type</label>
+          <select id="isWeekend">
+            <option value="0">Weekday (Commuter Traffic)</option>
+            <option value="1">Weekend</option>
+          </select>
+        </div>
+        <div class="input-grid">
+          <div class="form-group"><label>PM2.5 (µg/m³)</label><input id="pm25" type="number" value="62" /></div>
+          <div class="form-group"><label>PM10 (µg/m³)</label><input id="pm10" type="number" value="105" /></div>
+          <div class="form-group"><label>NO₂ (µg/m³)</label><input id="no2" type="number" value="42" /></div>
+          <div class="form-group"><label>CO (µg/m³)</label><input id="co" type="number" value="450" /></div>
+        </div>
+        <button onclick="runCustomSimulation()">Simulate Custom Conditions</button>
+      </div>
+
+      <div class="card">
+        <h3 id="chartTitle">📈 24-Hour Diurnal AQI Forecast Trajectory</h3>
+        <canvas id="forecastChart" height="130"></canvas>
+      </div>
+    </section>
+
+    <!-- Benchmarks -->
+    <section id="benchmarks" class="card">
+      <h3>🧪 IEEE Study: Model Benchmarking Results (10,680 Hourly Observations)</h3>
+      <table>
+        <thead>
+          <tr><th>Algorithm</th><th>RMSE</th><th>MAE</th><th>R² Score</th></tr>
+        </thead>
+        <tbody>
+          <tr class="highlight-row"><td>Linear Regression (Best)</td><td>13.01</td><td>9.63</td><td>0.5709</td></tr>
+          <tr><td>XGBoost Regressor</td><td>17.54</td><td>13.33</td><td>0.2201</td></tr>
+          <tr><td>Random Forest Regressor</td><td>21.36</td><td>16.29</td><td>-0.1559</td></tr>
+        </tbody>
+      </table>
+    </section>
+  </main>
+
+  <script>
+    let forecastChart;
+    let allAreasCache = [];
+    const liveClock = new Date();
+    let liveMinute = liveClock.getMinutes();
+
+    // Sync slider & day type to real live Bengaluru clock on page load
+    document.getElementById("hour").value = liveClock.getHours();
+    document.getElementById("hourVal").innerText = `${String(liveClock.getHours()).padStart(2, '0')}:${String(liveMinute).padStart(2, '0')}`;
+    document.getElementById("isWeekend").value = (liveClock.getDay() === 0 || liveClock.getDay() === 6) ? "1" : "0";
+
+    document.getElementById("hour").addEventListener("input", (e) => {
+      liveMinute = 0;
+      document.getElementById("hourVal").innerText = `${String(e.target.value).padStart(2, '0')}:00`;
+    });
+
+    function updateDashboardUI(data) {
+      document.getElementById("kpiArea").innerText = data.area;
+      if (data.lat && data.lon) {
+        document.getElementById("kpiCoords").innerText = `Lat: ${data.lat}, Lon: ${data.lon}`;
+      }
+      document.getElementById("kpiAqi").innerText = data.predicted_aqi;
+      document.getElementById("kpiCategory").innerText =
+        data.predicted_aqi <= 50 ? "Good Air Quality 🟢" :
+        data.predicted_aqi <= 100 ? "Moderate Air Quality 🟡" : "Unhealthy Pollution Level 🔴";
+      document.getElementById("kpiTraffic").innerText = data.traffic_level;
+      document.getElementById("kpiNext30").innerText = `In +30m (${data.next30_time}): ${data.next30_level} (${data.next30_score}/100)`;
+      document.getElementById("kpiTrafficTrend").innerText = data.next30_trend;
+
+      if (data.pm25 !== undefined) {
+        document.getElementById("kpiPollutants").innerText = `${data.pm25} / ${data.no2}`;
+        document.getElementById("pm25").value = data.pm25;
+        document.getElementById("pm10").value = data.pm10;
+        document.getElementById("no2").value = data.no2;
+        document.getElementById("co").value = data.co;
+      }
+
+      document.getElementById("chartTitle").innerText = `📈 24-Hour Diurnal AQI Forecast — ${data.area}`;
+      const hours = Array.from({ length: 24 }, (_, i) => `${String(i).padStart(2, '0')}:00`);
+      const ctx = document.getElementById("forecastChart").getContext("2d");
+      if (forecastChart) forecastChart.destroy();
+      forecastChart = new Chart(ctx, {
+        type: "line",
+        data: {
+          labels: hours,
+          datasets: [{
+            label: `Predicted 24h AQI (${data.area})`,
+            data: data.hourly_forecast,
+            borderColor: "#22d3ee",
+            backgroundColor: "rgba(34, 211, 238, 0.15)",
+            fill: true,
+            tension: 0.35
+          }]
+        },
+        options: {
+          responsive: true,
+          plugins: { legend: { labels: { color: "#cbd5e1" } } },
+          scales: {
+            x: { ticks: { color: "#94a3b8" }, grid: { color: "#1e293b" } },
+            y: { ticks: { color: "#94a3b8" }, grid: { color: "#1e293b" } }
+          }
+        }
+      });
+    }
+
+    async function loadAutocompleteList() {
+      const res = await fetch("/api/areas-list");
+      const data = await res.json();
+      const datalist = document.getElementById("blrAreasList");
+      datalist.innerHTML = data.areas.map(a => `<option value="${a}">`).join("");
+    }
+
+    async function searchArea() {
+      const q = document.getElementById("areaSearchInput").value.trim();
+      if (!q) return;
+      const hour = document.getElementById("hour").value;
+      const isWeekend = document.getElementById("isWeekend").value;
+      document.getElementById("searchStatus").innerText = `Fetching live sensors & predicting +30m outlook for "${q}"...`;
+
+      const res = await fetch(`/api/search?q=${encodeURIComponent(q)}&hour=${hour}&minute=${liveMinute}&is_weekend=${isWeekend}`);
+      if (!res.ok) {
+        document.getElementById("searchStatus").innerText = `❌ Area "${q}" not found in Bengaluru. Try another locality name.`;
+        return;
+      }
+      const data = await res.json();
+      if (data.corrected_from) {
+        document.getElementById("searchStatus").innerText = `✨ Auto-corrected "${data.corrected_from}" → ${data.area} | Showing live & +30m forecast`;
+      } else {
+        document.getElementById("searchStatus").innerText = `✅ Showing live & +30m traffic and air quality forecast for ${data.area}`;
+      }
+      updateDashboardUI(data);
+    }
+
+    function quickSearch(areaName) {
+      document.getElementById("areaSearchInput").value = areaName;
+      searchArea();
+    }
+
+    async function loadAllAreas() {
+      const hour = document.getElementById("hour").value;
+      const isWeekend = document.getElementById("isWeekend").value;
+      const res = await fetch(`/api/all-areas?hour=${hour}&minute=${liveMinute}&is_weekend=${isWeekend}`);
+      const data = await res.json();
+      allAreasCache = data.areas;
+      renderAreaCards(allAreasCache);
+      if (allAreasCache.length > 0) {
+        const defaultArea = allAreasCache.find(a => a.area === "Koramangala") || allAreasCache[0];
+        updateDashboardUI(defaultArea);
+      }
+    }
+
+    function renderAreaCards(areas) {
+      const grid = document.getElementById("allAreasGrid");
+      grid.innerHTML = areas.map(a => `
+        <div class="area-card" onclick="quickSearch('${a.area}')">
+          <div class="area-top">
+            <span class="area-name">${a.area}</span>
+            <span class="text-cyan" style="font-weight:800;">AQI ${a.predicted_aqi}</span>
+          </div>
+          <div style="font-size:0.8rem; color:#fbbf24;">Now: ${a.traffic_level}</div>
+          <div style="font-size:0.8rem; color:#38bdf8; margin-top:0.2rem;">+30m (${a.next30_time}): ${a.next30_level}</div>
+          <div class="area-metrics">
+            <span>PM2.5: ${a.pm25} µg/m³</span>
+            <span>NO₂: ${a.no2} µg/m³</span>
+          </div>
+        </div>
+      `).join("");
+    }
+
+    function filterAreaCards() {
+      const term = document.getElementById("filterGridInput").value.toLowerCase();
+      const filtered = allAreasCache.filter(a => a.area.toLowerCase().includes(term));
+      renderAreaCards(filtered);
+    }
+
+    async function runCustomSimulation() {
+      const payload = {
+        junction: document.getElementById("kpiArea").innerText,
+        hour: parseInt(document.getElementById("hour").value),
+        minute: liveMinute,
+        is_weekend: parseInt(document.getElementById("isWeekend").value),
+        pm25: parseFloat(document.getElementById("pm25").value),
+        pm10: parseFloat(document.getElementById("pm10").value),
+        no2: parseFloat(document.getElementById("no2").value),
+        co: parseFloat(document.getElementById("co").value)
+      };
+      const res = await fetch("/api/predict", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify(payload)
+      });
+      const data = await res.json();
+      updateDashboardUI(data);
+    }
+
+    loadAutocompleteList();
+    loadAllAreas();
+  </script>
+</body>
+</html>
